@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>app.made4edu.com</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #faf9fa;
+      --fg: #29232a;
+      --line: #ded7de;
+      --accent: #a32168;
+      --panel: #fff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #191719;
+        --fg: #eee8ed;
+        --line: #423841;
+        --accent: #f29bc9;
+        --panel: #211e21;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+
+    main,
+    footer {
+      max-width: 1060px;
+      margin: auto;
+      padding: 28px 24px;
+    }
+
+    header {
+      padding: 24px 0;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      letter-spacing: -0.05em;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin: 30px 0 12px;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 12px;
+    }
+
+    .tool {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      border-radius: 6px;
+    }
+
+    .tool h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .tool p {
+      font-size: 0.92rem;
+      flex: 1;
+    }
+
+    .tool a {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .muted {
+      opacity: 0.7;
+      font-size: 0.85rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+
+    input,
+    button {
+      font: inherit;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 8px 12px;
+    }
+
+    input {
+      width: 100%;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      font-size: 0.85rem;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>app.made4edu.com</h1>
+    </header>
+    <label for="search">Werkzeuge suchen</label><br /><input
+      id="search"
+      type="search"
+      placeholder="Name, Fach oder Funktion …"
+    />
+    <div class="filters" id="filters" aria-label="Fachbereiche"></div>
+    <p id="count" class="muted" aria-live="polite"></p>
+    <div id="catalog"></div>
+    <noscript
+      >Bitte aktiviere JavaScript, um die Werkzeugübersicht
+      anzuzeigen.</noscript
+    >
+  </main>
+  <footer>
+    <a href="https://go.julia.sh/mit" target="_blank" rel="noopener">
+      MIT License, Copyright © 2026 Julia Prickartz</a
+    >
+  </footer>
+
+  <script defer>
+    const groups = [
+      [
+        "Mathematik",
+        [
+          [
+            "Bruchlabor",
+            "Brüche visualisieren, erweitern und mit interaktiven Aufgaben erkunden.",
+            "https://app.made4edu.com/bruchlabor.html",
+          ],
+          [
+            "Geobrett",
+            "Geometrische Figuren auf einem digitalen Nagelbrett mit Gummibändern spannen.",
+            "https://app.made4edu.com/geobrett.html",
+          ],
+          [
+            "Termbaum",
+            "Algebraische Terme als farbige Baumstrukturen visualisieren.",
+            "https://app.made4edu.com/termbaum.html",
+          ],
+        ],
+      ],
+      [
+        "Informatik",
+        [
+
+        ],
+      ],
+      [
+        "Unterricht & Organisation",
+        [
+          [
+            "Blattkomma",
+            "Arbeitsblätter mit Aufgaben, mathematischen Formeln und Schreibbereichen erstellen und als PDF ausgeben.",
+            "https://app.made4edu.com/blattkomma/",
+          ],
+        ],
+      ],
+      [
+        "Fächerübergreifend",
+        [
+          [
+            "Zeitstrahl",
+            "Ereignisse chronologisch darstellen und Zeitstrahlen als SVG oder PNG exportieren.",
+            "https://app.made4edu.com/zeitstrahl.html",
+          ],
+          [
+            "Textlink",
+            "Texte über einen Link teilen, der den Inhalt selbst enthält.",
+            "https://app.made4edu.com/textlink.html",
+          ],
+        ],
+      ],
+    ];
+
+    let active = "Alle";
+
+    const search = document.querySelector("#search"),
+      catalog = document.querySelector("#catalog"),
+      filters = document.querySelector("#filters");
+
+    function element(tag, text, cls) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (cls) node.className = cls;
+      return node;
+    }
+
+    for (const name of ["Alle", ...groups.map((g) => g[0])]) {
+      const button = element("button", name);
+      button.type = "button";
+
+      button.onclick = () => {
+        active = name;
+        render();
+      };
+
+      filters.append(button);
+    }
+
+    function render() {
+      catalog.replaceChildren();
+      let total = 0;
+      const query = search.value.trim().toLocaleLowerCase("de");
+
+      for (const button of filters.children)
+        button.setAttribute(
+          "aria-pressed",
+          String(button.textContent === active),
+        );
+
+      for (const [name, tools] of groups) {
+        if (active !== "Alle" && active !== name) continue;
+
+        const matches = tools.filter((tool) =>
+          query
+            .split(/\s+/)
+            .every((word) =>
+              [name, ...tool.slice(0, 2)]
+                .join(" ")
+                .toLocaleLowerCase("de")
+                .includes(word),
+            ),
+        );
+
+        if (!matches.length) continue;
+
+        total += matches.length;
+
+        const section = element("section");
+        section.append(element("h2", name));
+        const grid = element("div", "", "tools");
+
+        for (const [title, description, url] of matches) {
+          const card = element("article", "", "tool");
+          card.append(element("h3", title), element("p", description));
+
+          if (url) {
+            const link = element("a", "Öffnen →");
+            link.href = url;
+            link.target = "_blank";
+            card.append(link);
+          } else {
+            card.append(element("span", "Link noch nicht hinterlegt", "muted"));
+          }
+          grid.append(card);
+        }
+
+        section.append(grid);
+        catalog.append(section);
+      }
+
+      document.querySelector("#count").textContent =
+        total + " " + (total === 1 ? "Werkzeug" : "Werkzeuge");
+
+      if (!total)
+        catalog.append(element("p", "Keine passenden Werkzeuge gefunden."));
+    }
+
+    search.addEventListener("input", render);
+    render();
+  </script>
+</html>
