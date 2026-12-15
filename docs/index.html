@@ -38,9 +38,14 @@
 
     main,
     footer {
-      max-width: 1350px;
+      max-width: 1200px;
       margin: auto;
       padding: 28px 24px;
+    }
+
+    #catalog {
+        max-width: 1200px !important;
+        margin-inline: auto;
     }
 
     header {
@@ -68,7 +73,7 @@
 
     .tools {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -76,10 +81,9 @@
       border: 1px solid var(--line);
       background: var(--panel);
       padding: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
       border-radius: 6px;
+      max-width: 400px;
+      
     }
 
     .tool h3 {
@@ -235,6 +239,11 @@
         ],
       ],
     ];
+
+    const collator = new Intl.Collator("de", { sensitivity: "base" });
+    const byTitle = ([a], [b]) => collator.compare(a, b);
+    groups.sort(byTitle);
+    for (const [, tools] of groups) tools.sort(byTitle);
 
     let active = "Alle";
 
